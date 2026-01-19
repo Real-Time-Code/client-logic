@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as monaco from 'monaco-editor';
+import {Terminal} from "../components/Terminal.tsx";
 
 // Configure Monaco workers
 self.MonacoEnvironment = {
@@ -83,6 +84,7 @@ export default function EditorPage() {
       </header>
 
       <div ref={editorRef} className="flex-1 overflow-hidden" />
+      <Terminal />
 
       <footer className="flex items-center justify-between px-4 py-1 bg-[#007acc] text-xs text-white">
         <div className="flex items-center gap-4">
