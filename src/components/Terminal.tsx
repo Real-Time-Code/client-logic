@@ -2,12 +2,14 @@ import {useEffect, useRef, useState, useCallback} from "react";
 import {Terminal as Term} from '@xterm/xterm';
 import {FitAddon} from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
+import {io, Socket} from "socket.io-client";
 
 export const Terminal = () => {
     const terminalRef = useRef<HTMLDivElement>(null);
     const termRef = useRef<Term | null>(null);
     const fitAddonRef = useRef<FitAddon | null>(null);
-    const [height, setHeight] = useState(192); // 12rem = 192px
+    const socketRef = useRef<Socket | null>(null);
+    const [height, setHeight] = useState(192);
 
     const handleMouseDown = useCallback((e: React.MouseEvent) => {
         e.preventDefault();
@@ -34,6 +36,19 @@ export const Terminal = () => {
     useEffect(() => {
         if (!terminalRef.current) return;
 
+        // Socket setup
+        const socket = io("http://localhost:8080");
+        socketRef.current = socket;
+
+        socket.on("connect", () => {
+            console.log("Connected:", socket.id);
+        });
+
+        socket.on("disconnect", () => {
+            console.log("Disconnected");
+        });
+
+        // Terminal setup
         const term = new Term({
             cursorBlink: true,
             fontSize: 14,
@@ -52,22 +67,26 @@ export const Terminal = () => {
         termRef.current = term;
         fitAddonRef.current = fitAddon;
 
-        // Welcome message
         term.writeln('Welcome to RT Code Terminal');
         term.writeln('----------------------------');
         term.write('$ ');
 
-        // Handle user input
+        // Send user input to server
         term.onData((data) => {
+            socket.emit("terminal-input", data);
+        });
+
+        // Receive output from server
+        socket.on("terminal-output", (data: string) => {
             term.write(data);
         });
 
-        // Handle window resize
         const handleResize = () => fitAddon.fit();
         window.addEventListener('resize', handleResize);
 
         return () => {
             window.removeEventListener('resize', handleResize);
+            socket.disconnect();
             term.dispose();
         };
     }, []);
